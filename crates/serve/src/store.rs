@@ -14,6 +14,7 @@ use webcraft_export::backend::{UNIQUE_SUFFIX, unique_indexes};
 use webcraft_model::{Backend, Collection, FieldKind, SITE_SERVICE, name_ok};
 
 use crate::ServeError;
+use crate::pictures::Picture;
 use crate::value::{Value, from_stored_list};
 
 /// The database file's name, inside the data folder.
@@ -251,8 +252,8 @@ impl Table {
     }
 }
 
-/// A random id for a row: 128 bits from the operating system, as 32 hex digits.
-fn new_id() -> Result<String, ServeError> {
+/// A random id for a row or a picture: 128 bits from the operating system, as 32 hex digits.
+pub(crate) fn new_id() -> Result<String, ServeError> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|_| ServeError::new("the operating system gave no random bytes"))?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
@@ -356,7 +357,112 @@ fn clause(table: &Table, collection: &str, m: &Match<'_>, binds: &mut Vec<Bind>)
     Ok(format!("{} {} ?{}", named("field name", m.field)?, m.how, binds.len()))
 }
 
+/// What the names of the indexes and triggers of pictures start with: no collection's can.
+const PICTURE_PREFIX: &str = "_picture_";
+/// How many bytes of a picture a row holds, the last of them fewer: 64 KiB.
+const PICTURE_PIECE: usize = 64 * 1024;
+
+/// The table of pictures (WC-48), when `collections` have a field for one: a row names its picture by id, and a picture that no row names any
+/// more goes with the last that did, in the same transaction. The triggers that do it are made anew at every start, so they always fit the site.
+async fn keep_pictures(pool: &SqlitePool, collections: &[Collection]) -> Result<(), ServeError> {
+    let failed = |_| ServeError::new("the table of pictures couldn't be made");
+    let fields = collections.iter().flat_map(|c| c.fields.iter().filter(|f| matches!(f.kind, FieldKind::Picture { .. })).map(move |f| (c, f)));
+    let fields = fields.map(|(c, f)| Ok((quoted("collection name", &c.name)?, quoted("field name", &f.name)?, format!("{}.{}", c.name, f.name))));
+    let fields: Vec<(String, String, String)> = fields.collect::<Result<_, ServeError>>()?;
+    if fields.is_empty() {
+        return Ok(());
+    }
+    let mut tx = pool.begin().await.map_err(failed)?;
+    let old: Vec<(String,)> = sqlx::query_as("SELECT name FROM sqlite_master WHERE type = 'trigger' AND substr(name, 1, ?1) = ?2")
+        .bind(i64::try_from(PICTURE_PREFIX.len()).unwrap_or(0))
+        .bind(PICTURE_PREFIX)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(failed)?;
+    let mut run: Vec<String> = old.iter().map(|(name,)| format!("DROP TRIGGER \"{name}\"")).collect();
+    run.push(
+        "CREATE TABLE IF NOT EXISTS _pictures (id TEXT PRIMARY KEY NOT NULL, png INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, size INTEGER NOT NULL)"
+            .into(),
+    );
+    // The bytes are apart, a piece to a row, so that one can be sent without all of it being read first.
+    run.push(
+        "CREATE TABLE IF NOT EXISTS _picture_bytes (id TEXT NOT NULL REFERENCES _pictures (id) ON DELETE CASCADE, at INTEGER NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY (id, at))"
+            .into(),
+    );
+    run.push(format!("CREATE INDEX IF NOT EXISTS {PICTURE_PREFIX}size ON _pictures (size)"));
+    let unnamed: String = fields.iter().map(|(t, f, _)| format!(" AND NOT EXISTS (SELECT 1 FROM {t} WHERE {f} = old_id)")).collect();
+    for (t, f, name) in &fields {
+        let named = |what: &str| format!("\"{PICTURE_PREFIX}{name}{what}\"");
+        let gone = format!("DELETE FROM _pictures WHERE id = old.{f}{};", unnamed.replace("old_id", &format!("old.{f}")));
+        run.push(format!("CREATE INDEX IF NOT EXISTS {} ON {t} ({f})", named("")));
+        run.push(format!("CREATE TRIGGER {} AFTER DELETE ON {t} WHEN old.{f} IS NOT NULL BEGIN {gone} END", named(".gone")));
+        run.push(format!("CREATE TRIGGER {} AFTER UPDATE ON {t} WHEN old.{f} IS NOT new.{f} BEGIN {gone} END", named(".changed")));
+    }
+    for sql in run {
+        prepared(&sql, Vec::new()).execute(&mut *tx).await.map_err(failed)?;
+    }
+    tx.commit().await.map_err(failed)
+}
+
+/// The piece `at` of the picture `id`, `None` past its last.
+pub async fn picture_piece(reader: &SqlitePool, id: &str, at: i64) -> Result<Option<Vec<u8>>, DbFault> {
+    let query = sqlx::query_scalar("SELECT bytes FROM _picture_bytes WHERE id = ?1 AND at = ?2").bind(id.to_owned()).bind(at);
+    query.fetch_optional(reader).await.map_err(|e| fault(&e))
+}
+
 impl Db {
+    /// Whether a row here can name a picture.
+    pub fn has_pictures(&self) -> bool {
+        self.tables.values().any(|t| t.fields.iter().any(|(_, kind)| matches!(kind, FieldKind::Picture { .. })))
+    }
+
+    /// Keeps `picture` under `id`; false, and nothing kept, when all of them together would take more than `most` bytes.
+    pub async fn keep_picture(&self, tx: &mut Tx, id: &str, picture: &Picture, most: crate::limits::Most) -> Result<bool, DbFault> {
+        let size = i64::try_from(picture.bytes.len()).map_err(|_| DbFault::Other)?;
+        if let Some(most) = most {
+            let kept = sqlx::query("SELECT COALESCE(SUM(size), 0) FROM _pictures").fetch_one(&mut **tx).await.map_err(|e| fault(&e))?;
+            let kept: i64 = kept.try_get(0).map_err(|e| fault(&e))?;
+            if u64::try_from(kept.saturating_add(size)).unwrap_or(u64::MAX) > most {
+                return Ok(false);
+            }
+        }
+        let query = sqlx::query("INSERT INTO _pictures (id, png, width, height, size) VALUES (?1, ?2, ?3, ?4, ?5)");
+        let query = query.bind(id.to_owned()).bind(picture.png).bind(picture.width).bind(picture.height).bind(size);
+        query.execute(&mut **tx).await.map_err(|e| fault(&e))?;
+        for (at, piece) in (0i64..).zip(picture.bytes.chunks(PICTURE_PIECE)) {
+            let query = sqlx::query("INSERT INTO _picture_bytes (id, at, bytes) VALUES (?1, ?2, ?3)");
+            query.bind(id.to_owned()).bind(at).bind(piece.to_vec()).execute(&mut **tx).await.map_err(|e| fault(&e))?;
+        }
+        Ok(true)
+    }
+
+    /// Whether the picture `id` is a PNG, and how many bytes it has, if it is kept here.
+    pub async fn picture(&self, id: &str) -> Result<Option<(bool, u64)>, DbFault> {
+        let query = sqlx::query_as("SELECT png, size FROM _pictures WHERE id = ?1").bind(id.to_owned());
+        let kept: Option<(bool, i64)> = query.fetch_optional(&self.reader).await.map_err(|e| fault(&e))?;
+        Ok(kept.map(|(png, size)| (png, size.unsigned_abs())))
+    }
+
+    /// The bytes of the picture `id`, `size` of them, to send as they are asked for.
+    pub fn picture_bytes(&self, id: &str, size: u64) -> crate::ranges::Pieces {
+        crate::ranges::kept(self.reader.clone(), id.to_owned(), size)
+    }
+
+    /// How wide and how high each of the pictures `ids` is, of those that are kept here.
+    pub async fn picture_sizes(&self, ids: &BTreeSet<&str>) -> Result<BTreeMap<String, (u32, u32)>, DbFault> {
+        let ids = serde_json::json!(ids).to_string();
+        let query = sqlx::query("SELECT id, width, height FROM _pictures WHERE id IN (SELECT value FROM json_each(?1))").bind(ids);
+        let rows = query.fetch_all(&self.reader).await.map_err(|e| fault(&e))?;
+        let read = |row: &SqliteRow| Ok((row.try_get(0)?, (row.try_get(1)?, row.try_get(2)?)));
+        rows.iter().map(read).collect::<Result<_, _>>().map_err(|e| fault(&e))
+    }
+
+    /// Whether the picture `id` is kept here, as `tx` sees it.
+    pub async fn has_picture(&self, tx: &mut Tx, id: &str) -> Result<bool, DbFault> {
+        let query = sqlx::query("SELECT 1 FROM _pictures WHERE id = ?1").bind(id.to_owned());
+        Ok(query.fetch_optional(&mut **tx).await.map_err(|e| fault(&e))?.is_some())
+    }
+
     /// Gives each collection that a page searches its index of words (WC-38f): SQLite's FTS5 over the `searched` fields, kept by triggers as rows
     /// come, change and go. They are made anew at every start, so they always fit the site and the rows, whatever was done to the file since.
     pub async fn index_words(&mut self, searched: &BTreeMap<&str, BTreeSet<&str>>) -> Result<(), ServeError> {
@@ -446,6 +552,7 @@ impl Db {
         for c in collections {
             keep_unique(&pool, c).await?;
         }
+        keep_pictures(&pool, collections).await?;
         if sign_in {
             crate::people::create_tables(&pool)
                 .await
