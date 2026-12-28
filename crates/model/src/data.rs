@@ -216,7 +216,7 @@ fn is_data_element(el: &Element) -> bool {
 pub fn hole_in(el: &Element) -> Option<&str> {
     match &el.tag {
         Tag::Hole { name, .. } | Tag::A { href: Href::Hole(name) } | Tag::Input { from: Some(name), .. } => Some(name),
-        Tag::Textarea { from: Some(name), .. } | Tag::Select { from: Some(name), .. } => Some(name),
+        Tag::Textarea { from: Some(name), .. } | Tag::Select { from: Some(name), .. } | Tag::Markdown { from: Some(name), .. } => Some(name),
         Tag::Img { src, .. } => hole_of_src(src),
         _ => None,
     }
@@ -289,6 +289,12 @@ pub fn site_needs_version_3(site: &Site) -> bool {
         || site.backend.collections.iter().flat_map(|c| &c.fields).any(|f| f.unique)
         || site.backend.flows.iter().flat_map(|f| &f.nodes).any(looks)
         || site.pages.iter().any(|p| walk(&p.body).any(new))
+}
+
+/// Whether visitors' words are shown as Markdown (WC-48). A build that reads version 3 would open such a site and lose where they come from, so
+/// the file says it needs version 4.
+pub fn site_needs_version_4(site: &Site) -> bool {
+    site.pages.iter().any(|p| walk(&p.body).any(|el| matches!(el.tag, Tag::Markdown { from: Some(_), .. })))
 }
 
 /// Every element of a tree, an element before its children, with an explicit stack.
@@ -517,7 +523,8 @@ fn page_data_ok(site: &Site, page: &Page) -> Result<(), BackendError> {
                 when_ok(page, &found, by)
                     .or_else(|why| fail(place.clone(), format!("what stands beside the hole {name:?} shows only when {why}")))?;
             }
-            starts_ok(el, &found).or_else(|why| fail(place.clone(), format!("a field takes its value from {name:?}, {why}")))?;
+            let what = if matches!(el.tag, Tag::Markdown { .. }) { "Markdown is" } else { "a field takes its value" };
+            starts_ok(el, &found).or_else(|why| fail(place.clone(), format!("{what} from {name:?}, {why}")))?;
         }
         if let Tag::A { href: Href::Row { page: to, row } } = &el.tag {
             row_link_ok(site, page, &scope, to, row).or_else(|why| fail(place.clone(), why))?;
@@ -617,6 +624,7 @@ fn starts_ok(el: &Element, found: &Field) -> Result<(), String> {
         Tag::Input { kind: InputKind::Radio, .. } => (matches!(kind, K::Choice { .. }), "radio buttons start from a choice"),
         Tag::Input { .. } => (matches!(kind, K::Text { .. } | K::Email | K::Url), "a text field holds one line of text"),
         Tag::Textarea { .. } => (matches!(kind, K::Text { .. } | K::LongText { .. }), "a text area holds text"),
+        Tag::Markdown { .. } => (matches!(kind, K::Text { .. } | K::LongText { .. }), "Markdown is read from a text"),
         Tag::Select { rows, .. } => {
             let options: Vec<String> = el
                 .children

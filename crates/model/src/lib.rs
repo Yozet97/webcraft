@@ -111,7 +111,7 @@ pub use video::{
 pub use data::{
     ASKING, FilterBy, Finds, GroupBy, HOLE_SRC_PREFIX, MAX_PAGE_INPUTS, MAX_TIME_ZONE_CHARS, PageFeed, RepeatFilter, RepeatGroup, RepeatOrder,
     at_least_as_strict, collections_shown, data_pages_ok, followed, hole_in, hole_of_src, is_search_form, page_has_data, page_title, search_inputs,
-    searched, site_has_data, site_needs_version_3, time_zone_ok,
+    searched, site_has_data, site_needs_version_3, site_needs_version_4, time_zone_ok,
 };
 
 pub use drawing::{DrawingError, MAX_DRAWN, drawing_ok, element_drawing_ok, rect_ok};
@@ -434,6 +434,11 @@ pub enum Tag {
         /// Which Markdown it is written in; one so far.
         #[serde(default)]
         flavour: MarkdownFlavour,
+        /// The hole whose text is read as Markdown when `webcraft-cli serve` draws the page (WC-48, `docs/design.md` §47), in place of the
+        /// element's own: what a visitor wrote. It is held to more than a designer's: its headings go under the page's, and its links lead
+        /// only to web addresses and the site itself.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from: Option<String>,
     },
     /// Audio or a video of the site's own files, played by the browser's own player (issue #196, `docs/design.md` §35). Its text is
     /// its title; it holds no elements and stands where a `div` may, never in a link. [`media_ok`] judges every field.
