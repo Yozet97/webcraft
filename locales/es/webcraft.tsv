@@ -1,11 +1,11 @@
-# WebCraft 0.1.0-alpha.2: every string the editor shows, as craft-i18n's webcraft.tsv.		
-# Write each translation in the third column, after the second tab; what is left empty shows in English.		
-# {name} placeholders stay as they are, in the order the language needs. A backslash and n is a line break, a backslash and t a tab.		
-# A word in the first column says which of two meanings the English has there. Rows shown together are near each other.		
-# Write the language's own name here, as its speakers do:		
+# WebCraft 0.1.0-alpha.2: every string the editor shows, as craft-i18n's webcraft.tsv.
+# Write each translation in the third column, after the second tab; what is left empty shows in English.
+# {name} placeholders stay as they are, in the order the language needs. A backslash and n is a line break, a backslash and t a tab.
+# A word in the first column says which of two meanings the English has there. Rows shown together are near each other.
+# Write the language's own name here, as its speakers do:
 @id	language.name	Español
-		
-# app		
+
+# app
 	Ready.	Listo.
 	edited	editado
 	WebCraft	WebCraft
@@ -53,13 +53,13 @@
 	Stays behind:	Se queda:
 	1 file written	1 archivo escrito
 	files written	archivos escritos
-		
-# areas		
+
+# areas
 	Pages and Layers	Páginas y Capas
 	Properties	Propiedades
 	Code and Problems	Código y Problemas
-		
-# backend_area		
+
+# backend_area
 	Text	Texto
 	Long text	Texto largo
 	Email	Correo
@@ -179,8 +179,8 @@
 	Renamed the service	Se renombró el servicio
 	Renamed the provider	Se renombró el proveedor
 	Couldn't rename it:	No se pudo renombrar:
-		
-# backend_inspector		
+
+# backend_inspector
 	This address can be used.	Esta dirección se puede usar.
 	It can't be used yet:	Todavía no se puede usar:
 	Couldn't change the issuer:	No se pudo cambiar el emisor:
@@ -398,8 +398,8 @@
 	Chooses the step that runs next on this path.	Elige qué paso se ejecuta después en este camino.
 	A value written here for this input, in place of a wire.	Un valor escrito aquí para esta entrada, en lugar de un cable.
 	Chooses where this input gets its value.	Elige de dónde toma su valor esta entrada.
-		
-# blocks		
+
+# blocks
 	empty	vacío
 	Nothing runs yet. Insert adds the first block.	Aún no se ejecuta nada. Insertar agrega el primer bloque.
 	Not run	No se ejecuta
@@ -419,25 +419,25 @@
 	Placed	Se colocó
 	Couldn't place it:	No se pudo colocar:
 	Lifted	Se levantó
-		
-# canvas/moving		
+
+# canvas/moving
 	Couldn't change the page:	No se pudo cambiar la página:
 	Dragging. Let go to drop it, Escape cancels. Without a pointer: Alt with the arrow keys.	Arrastrando. Suelta para colocarlo; Escape cancela. Sin mouse: Alt con las flechas.
 	It stays where it was.	Se queda donde estaba.
 	It can't go there:	No puede ir ahí:
 	It can't go there.	No puede ir ahí.
 	can't drop here	no se puede soltar aquí
-		
-# canvas/sample		
+
+# canvas/sample
 	Month	Mes
 	May 2027	Mayo de 2027
 	Days	Días
 	A few lines of text, as long as whoever writes them makes them.	Unas líneas de texto, tan largas como quiera quien las escriba.
 	yes	sí
-	12-May-27	12 de mayo de 2027
-	5/12/2027 14:30	12 de mayo de 2027, 14:30
-		
-# canvas/sizing		
+	May 12, 2027	12 de mayo de 2027
+	May 12, 2027, 14:30	12 de mayo de 2027, 14:30
+
+# canvas/sizing
 	Width handle	Control de ancho
 	Padding top handle	Control de padding superior
 	Padding right handle	Control de padding derecho
@@ -456,14 +456,14 @@
 	Size handles off.	Controles de tamaño desactivados.
 	Nothing changed.	No cambió nada.
 	Dragging a size handle. Let go to keep it, Escape cancels. Without a pointer: H on the page, then the arrow keys.	Arrastrando un control de tamaño. Suelta para conservarlo; Escape cancela. Sin mouse: H en la página y luego las flechas.
-		
-# canvas/text		
+
+# canvas/text
 	Editing the text. Enter finishes, Escape cancels.	Editando el texto. Enter termina; Escape cancela.
 	Type the new words for this part. Enter keeps them and Escape cancels.	Escribe el texto nuevo de esta parte. Enter lo guarda y Escape cancela.
 	The text is unchanged.	El texto no cambió.
 	Editing cancelled; the text is unchanged.	Edición cancelada; el texto no cambió.
-		
-# canvas		
+
+# canvas
 	the page is gone	la página ya no existe
 	Choose a picture	Elegir una imagen
 	heading level	heading de nivel
@@ -503,24 +503,24 @@
 	Previous slide	Diapositiva anterior
 	Next slide	Diapositiva siguiente
 	1 of {n}	1 de {n}
-		
-# code		
+
+# code
 	The page can't be written yet.	Todavía no se puede generar la página.
 	The page can't be written yet:	Todavía no se puede generar la página:
 	HTML	HTML
 	CSS	CSS
 	This element has no styles of its own.	Este elemento no tiene estilos propios.
 	The code of the page, shown for reading. It changes when the page changes.	El código de la página, solo para leerlo. Cambia cuando cambia la página.
-		
-# colours		
+
+# colours
 	dark	oscuro
 	Custom colour	Color personalizado
 	None	Ninguno
 	Chooses one of the site's colours, or a custom colour.	Elige uno de los colores del sitio o un color personalizado.
 	hex	hex
 	The colour written in hex, like #1a2b3c.	El color en hexadecimal, como #1a2b3c.
-		
-# commands		
+
+# commands
 	New	Nuevo
 	File	Archivo
 	New from a Sample…	Nuevo desde un ejemplo…
@@ -587,8 +587,8 @@
 	Right Area Smaller	Reducir área derecha
 	Bottom Area Larger	Agrandar área inferior
 	Bottom Area Smaller	Reducir área inferior
-		
-# control		
+
+# control
 	The arguments aren't right	Los argumentos no son correctos
 	There is no page number	No existe la página número
 	after	después de
@@ -676,8 +676,8 @@
 	The host keeps	El host guarda
 	versions.	versiones.
 	This is the site guide: what the site is, what may be changed, and who to ask.	Esta es la guía del sitio: qué es, qué se puede cambiar y a quién preguntar.
-		
-# discard		
+
+# discard
 	Unsaved changes	Cambios sin guardar
 	Save the changes to	¿Guardar los cambios de
 	before going on?	antes de continuar?
@@ -685,8 +685,8 @@
 	Don't save	No guardar
 	Goes on and throws away the changes.	Continúa y descarta los cambios.
 	Stops, and keeps the site open as it is.	Se detiene y deja el sitio abierto tal como está.
-		
-# drawing		
+
+# drawing
 	×	×
 	Box	Caja
 	Couldn't move the box:	No se pudo mover la caja:
@@ -707,8 +707,8 @@
 	The width must be more than 0.	El ancho debe ser mayor que 0.
 	The height must be more than 0.	El alto debe ser mayor que 0.
 	Couldn't draw the box:	No se pudo dibujar la caja:
-		
-# export_dialog		
+
+# export_dialog
 	A new folder	Una carpeta nueva
 	Into an existing project	Un proyecto existente
 	Writes the files into a folder you choose, creating it if it isn't there.	Escribe los archivos en la carpeta que elijas y la crea si no existe.
@@ -798,8 +798,8 @@
 	Write the files	Escribir los archivos
 	Writes the site into the folder you chose.	Escribe el sitio en la carpeta que elegiste.
 	Export	Exportar
-		
-# files		
+
+# files
 	Writing a review draft isn't available here.	Aquí no se puede generar un borrador para revisión.
 	Writing into a project isn't available here.	Aquí no se puede escribir en un proyecto.
 	Opening a folder of notes isn't available here.	Aquí no se puede abrir una carpeta de notas.
@@ -812,8 +812,8 @@
 	Reading the site's folder isn't available here.	Aquí no se puede leer la carpeta del sitio.
 	reading the site's folder isn't available here	aquí no se puede leer la carpeta del sitio
 	Writing into the site's folder isn't available here.	Aquí no se puede escribir en la carpeta del sitio.
-		
-# files_area		
+
+# files_area
 	{n} bytes	{n} bytes
 	{n} kB	{n} kB
 	{n} MB	{n} MB
@@ -866,11 +866,11 @@
 	{path} isn't one of the site's files any more.	{path} ya no es uno de los archivos del sitio.
 	on the host	en el host
 	not on the host	no está en el host
-		
-# fits		
+
+# fits
 	Nothing is selected.	No hay nada seleccionado.
-		
-# flow_edit		
+
+# flow_edit
 	Request	Petición
 	no	no
 	When the	Cuando el formulario de
@@ -931,8 +931,8 @@
 	Cleared	Se vació
 	exit now goes to	salida ahora va a
 	exit now goes nowhere	salida ya no va a ningún lado
-		
-# handover		
+
+# handover
 	Anyone	Cualquiera
 	Words and pictures only	Solo textos e imágenes
 	Locked	Bloqueado
@@ -970,8 +970,8 @@
 	Take back	Recuperar
 	Takes the design back, so you can change everything again.	Recupera el diseño para que puedas cambiar todo otra vez.
 	Took the design back. Everything can be changed again.	Se recuperó el diseño. Ya se puede cambiar todo otra vez.
-		
-# insert_search		
+
+# insert_search
 	Shared parts	Partes compartidas
 	Site data	Datos del sitio
 	Type to search. Arrow keys choose, Enter adds it, Escape closes.	Escribe para buscar. Elige con las flechas, agrega con Enter y cierra con Escape.
@@ -979,8 +979,8 @@
 	Nothing matches, or nothing fits here.	No hay coincidencias, o nada de eso cabe aquí.
 	Items to insert	Elementos para insertar
 	Adds the chosen item to the page.	Agrega el elemento elegido a la página.
-		
-# island		
+
+# island
 	Insert a code island	Insertar una isla de código
 	An island keeps code WebCraft can't draw, as text. It is never run here; it runs when an exported project is built.	Una isla guarda como texto el código que WebCraft no puede dibujar. Aquí nunca se ejecuta; se ejecuta al compilar un proyecto exportado.
 	Written in:	Escrito en:
@@ -997,8 +997,8 @@
 	won't run when the site is served: the site setting blocks island scripts.	sin permiso para ejecutarse al servir el sitio: un ajuste del sitio bloquea los scripts de las islas.
 	will run when the site is served, allowed by its exact text.	con permiso para ejecutarse al servir el sitio, según su texto exacto.
 	Won't run when served: {how}.	No se ejecutará al servir el sitio: {how}.
-		
-# layers		
+
+# layers
 	not shown here	no se muestra aquí
 	shared	compartida
 	It can't move up: it is already the first here.	No se puede subir: ya es el primero aquí.
@@ -1027,8 +1027,8 @@
 	Puts the image on the page.	Coloca la imagen en la página.
 	Changed to an image.	Se cambió a una imagen.
 	Image	Imagen
-		
-# layout_dialog		
+
+# layout_dialog
 	Select a drawing to lay out.	Selecciona un dibujo para acomodarlo.
 	the drawing	el dibujo
 	The page can't be shown, so the drawing can't be measured.	No se puede mostrar la página, así que no se puede medir el dibujo.
@@ -1079,8 +1079,8 @@
 	columns	columnas
 	px padding	px de padding
 	padding	padding
-		
-# live_edit		
+
+# live_edit
 	Couldn't start editing in the browser:	No se pudo empezar a editar en el navegador:
 	Stopped editing in the browser.	Se detuvo la edición en el navegador.
 	Couldn't open your browser, so editing in the browser stopped.	No se pudo abrir tu navegador, así que se detuvo la edición.
@@ -1088,15 +1088,15 @@
 	Couldn't build the pages for the browser:	No se pudieron generar las páginas para el navegador:
 	That element holds others. Change its words in WebCraft.	Ese elemento contiene otros. Cambia su texto en WebCraft.
 	Changed words from the browser.	Se cambió texto desde el navegador.
-		
-# media_pick		
+
+# media_pick
 	Choosing a file isn't available here.	Aquí no se puede elegir un archivo.
 	Couldn't add the file:	No se pudo agregar el archivo:
 	Save the site first, so it has a folder to keep the file in.	Guarda primero el sitio para que tenga una carpeta donde poner el archivo.
 	The audio or video is gone.	El audio o video ya no existe.
 	That kind of file isn't for this element.	Ese tipo de archivo no sirve para este elemento.
-		
-# nodes		
+
+# nodes
 	input	entrada
 	any value	cualquier valor
 	exit	salida
@@ -1124,8 +1124,8 @@
 	Fitted the flow at	Flujo ajustado al
 	No flow takes this message yet. Add a flow in the list whose trigger is a message with this name.	Ningún flujo recibe este mensaje todavía. Agrega en la lista un flujo cuyo disparador sea un mensaje con este nombre.
 	of the flow	del flujo
-		
-# notes		
+
+# notes
 	Blank	Espacio en blanco
 	Answer	Respuesta
 	Comment	Comentario
@@ -1183,8 +1183,8 @@ sender	From	De
 	note is open.	nota abierta.
 	notes are open.	notas abiertas.
 	Couldn't accept a note:	No se pudo aceptar una nota:
-		
-# outline		
+
+# outline
 	Opening an outline isn't available here.	Aquí no se puede abrir un esquema.
 	Couldn't read the outline:	No se pudo leer el esquema:
 	Outline	Esquema
@@ -1193,8 +1193,8 @@ sender	From	De
 	Saving an outline isn't available here.	Aquí no se puede guardar un esquema.
 	Saved the outline to	El esquema se guardó en
 	Couldn't save the outline:	No se pudo guardar el esquema:
-		
-# pages		
+
+# pages
 	Site pages	Páginas del sitio
 	Couldn't open the page	No se pudo abrir la página
 	Couldn't remove the page:	No se pudo quitar la página:
@@ -1214,8 +1214,8 @@ sender	From	De
 	Couldn't add the page:	No se pudo agregar la página:
 	A page needs a title.	Una página necesita un título.
 	Renamed page	Se renombró la página
-		
-# picture		
+
+# picture
 	There is no picture there.	Ahí no hay ninguna imagen.
 	That isn't a picture.	Eso no es una imagen.
 	picture	imagen
@@ -1236,8 +1236,8 @@ sender	From	De
 	Choose a picture first.	Elige primero una imagen.
 	Couldn't save the picture:	No se pudo guardar la imagen:
 	Replaced the picture of	Se reemplazó la imagen de
-		
-# preferences		
+
+# preferences
 	Trying a translation file isn't available here.	Aquí no se puede probar un archivo de traducción.
 	Stopped trying the translation file.	Se dejó de probar el archivo de traducción.
 	Let AI agents use WebCraft?	¿Permitir que los agentes de IA usen WebCraft?
@@ -1277,8 +1277,8 @@ sender	From	De
 	Shows WebCraft in your system's language, or in English when WebCraft doesn't have that one yet.	Muestra WebCraft en el idioma de tu sistema, o en inglés si WebCraft aún no lo tiene.
 	Shows WebCraft in this language.	Muestra WebCraft en este idioma.
 	The language WebCraft's menus and panels are shown in. Words with no translation yet are shown in English.	El idioma de los menús y paneles de WebCraft. Lo que aún no está traducido se muestra en inglés.
-		
-# problems		
+
+# problems
 	style.css	style.css
 	the page has no main element.	la página no tiene un elemento main (contenido principal).
 	the page has no h1 heading.	la página no tiene un heading h1.
@@ -1353,8 +1353,8 @@ sender	From	De
 	Switch off simple mode to open the Backend area and mend this.	Desactiva el modo simple para abrir el panel Backend y corregir esto.
 	Picked {node} of the flow {flow}	Seleccionado: {node} del flujo {flow}
 	Opened page: {page}. Selected: {what}	Página abierta: {page}. Seleccionado: {what}
-		
-# properties/data_fields		
+
+# properties/data_fields
 	{page}, of its {field}	{page}, de su {field}
 	Every row	Todas las filas
 	It has the words typed in {field}	Contiene el texto escrito en {field}
@@ -1427,8 +1427,8 @@ sender	From	De
 	Chooses where the link of each row goes.	Elige a dónde va el enlace de cada fila.
 	The page of	La página de
 	The address in	La dirección en
-		
-# properties/form_fields		
+
+# properties/form_fields
 	Email address	Correo electrónico
 	Web address	Dirección web
 	Phone number	Teléfono
@@ -1466,8 +1466,8 @@ sender	From	De
 	Points at the control with id	Señala el campo con el id
 	Chooses the field this label describes.	Elige el campo que describe este label.
 	No control has an id yet: give a field an id to point a label at it, or put the field inside the label.	Ningún campo tiene id todavía: ponle un id a un campo para que el label lo señale, o coloca el campo dentro del label.
-		
-# properties/media_fields		
+
+# properties/media_fields
 	Captions	Subtítulos (CC)
 	Subtitles	Subtítulos traducidos
 	Descriptions	Descripciones
@@ -1498,8 +1498,8 @@ sender	From	De
 	Adds captions beside the first file, as a WebVTT file of the same name.	Agrega subtítulos junto al primer archivo, en un archivo WebVTT con el mismo nombre.
 	Add a track from a file…	Agregar una pista desde un archivo…
 	Asks you for a WebVTT or SRT file, copies it into the site's media folder (SRT turned into WebVTT), and adds it.	Te pide un archivo WebVTT o SRT, lo copia a la carpeta media del sitio (convierte SRT a WebVTT) y lo agrega.
-		
-# properties/text_fields		
+
+# properties/text_fields
 	Text style	Estilo del texto
 	Font	Fuente
 	One of the site's fonts.	Una de las fuentes del sitio.
@@ -1532,8 +1532,8 @@ font weight	Light	Light
 	Lines stand	Alineación del texto
 	Same as around it	Igual que a su alrededor
 	Leaves this to what is around this part.	Deja que lo decida lo que rodea esta parte.
-		
-# properties		
+
+# properties
 	Set for all widths	Definido para todos los anchos
 	Set from	Definido desde
 	From smaller widths	Heredado de los anchos menores
@@ -1710,8 +1710,8 @@ size	Fill	Llenar el espacio
 	A number, in pixels.	Un número, en píxeles.
 	Chooses how the width is decided: by the content, to fill the room, fixed, or filling up to a limit.	Elige cómo se decide el ancho: según el contenido, llenando el espacio, fijo o llenando hasta un límite.
 	Chooses how the height is decided: by the content, to fill the room, fixed, or filling up to a limit.	Elige cómo se decide el alto: según el contenido, llenando el espacio, fijo o llenando hasta un límite.
-		
-# publish/status		
+
+# publish/status
 	The server answered.	El servidor respondió.
 	No flow has failed since it started.	Ningún flujo ha fallado desde que inició.
 	since it started.	desde que inició.
@@ -1767,8 +1767,8 @@ size	Fill	Llenar el espacio
 	Checks the live site now.	Revisa ahora el sitio en línea.
 	Not checked yet. Choose Check now.	Aún sin revisar. Elige Revisar ahora.
 	Pages	Páginas
-		
-# publish		
+
+# publish
 	A draft's link has a random name in it, and anyone you give the link to can see the draft.	El enlace de un borrador incluye un nombre aleatorio, y cualquiera que lo tenga puede ver el borrador.
 	A draft's folder is named by its number, with no random name, so anyone who can reach the folder can see the drafts.	La carpeta de un borrador lleva su número, sin un nombre aleatorio, así que cualquiera que tenga acceso a la carpeta puede ver los borradores.
 	The address of the	La dirección de la
@@ -2015,12 +2015,12 @@ size	Fill	Llenar el espacio
 	Putting the version back…	Restaurando la versión…
 	Disconnecting…	Desconectando…
 	Making the Worker…	Creando el Worker…
-		
-# regions		
+
+# regions
 	Layers	Capas
 	Canvas	Lienzo
-		
-# samples		
+
+# samples
 	Page of links	Página de enlaces
 	One page with a band's links.	Una página con los enlaces de una banda.
 	Event	Evento
@@ -2059,16 +2059,16 @@ size	Fill	Llenar el espacio
 	A new site from the sample {name}. Save it, and the files that go with it are put beside it.	Un sitio nuevo a partir del ejemplo {name}. Al guardarlo, sus archivos se ponen junto a él.
 	Couldn't open the sample	No se pudo abrir el ejemplo
 	Couldn't save {name}	No se pudo guardar {name}
-		
-# services		
+
+# services
 	Moved the flow	Se movió el flujo
 	to the service	al servicio
 	Move with	Mover con
 	and the collection	y la colección
 	Moved the collection	Se movió la colección
 	and the flow	y el flujo
-		
-# shared_part		
+
+# shared_part
 	Only on this page. Shared, it is one part that every page can have, changed in one place.	Solo en esta página. Si la compartes, todas las páginas pueden usarla y se cambia en un solo lugar.
 	Shared, and only here so far. To add it to another page, open that page and choose it in Insert….	Compartida, pero por ahora solo está aquí. Para agregarla a otra página, abre esa página y elígela en Insertar….
 	Shared by {n} places. A change here is made in all of them.	Se comparte en {n} lugares. Un cambio aquí se aplica en todos.
@@ -2077,8 +2077,8 @@ size	Fill	Llenar el espacio
 	Makes this one part for the whole site. Whatever is the same on other pages becomes that part too.	La convierte en una sola parte para todo el sitio. Lo que sea igual en otras páginas también pasa a ser esa parte.
 	Stop sharing here	Dejar de compartir aquí
 	Makes this copy a part of this page alone. The other pages keep theirs.	Hace que esta copia sea solo de esta página. Las demás páginas conservan la suya.
-		
-# signin		
+
+# signin
 	Google	Google
 	GitHub	GitHub
 	Another OpenID provider	Otro proveedor OpenID
@@ -2111,8 +2111,8 @@ size	Fill	Llenar el espacio
 	accounts on this site (name and password)	cuentas en este sitio (nombre y contraseña)
 	members only	solo miembros
 	for	para
-		
-# site		
+
+# site
 	Home	Inicio
 	Untitled	Sin título
 	Colour name	Nombre del color
@@ -2237,8 +2237,8 @@ size	Fill	Llenar el espacio
 	Added a way to sign in to the mirror.	Se agregó una forma de iniciar sesión al espejo.
 	Added a mirror.	Se agregó un espejo.
 	Sign in	Iniciar sesión
-		
-# tags		
+
+# tags
 	Header	Header
 	Navigation	Navegación
 	Main content	Contenido principal
@@ -2313,8 +2313,8 @@ size	Fill	Llenar el espacio
 	Media	Multimedia
 	Tables	Tablas
 	Forms	Formularios
-		
-# third_party		
+
+# third_party
 	Give the video's address, or its 11-character id.	Escribe la dirección del video o su id de 11 caracteres.
 	Change a video from another party	Cambiar un video de terceros
 	Add a video from another party	Agregar un video de terceros
@@ -2342,8 +2342,8 @@ size	Fill	Llenar el espacio
 	Loads the player with the page, which tells the provider that someone visited.	Carga el reproductor junto con la página, lo que le avisa al proveedor que alguien la visitó.
 	Poster: a picture in your site's folder, like images/poster.jpg (optional)	Portada: una imagen de la carpeta de tu sitio, como images/poster.jpg (opcional)
 	The path of the picture shown before the video plays.	La ruta de la imagen que se muestra antes de reproducir el video.
-		
-# tour		
+
+# tour
 	Pick the heading: move to the Layers list and choose the h1 with the arrow keys.	Elige el heading: ve a la lista de Capas y elige el h1 con las flechas.
 	Change its words: edit the Text field in Properties, then leave the field.	Cambia su texto: edita el campo Texto en Propiedades y sal del campo.
 	Add a page: choose Site, Add page… and give it a name.	Agrega una página: elige Sitio, Agregar página… y ponle nombre.
@@ -2372,8 +2372,8 @@ size	Fill	Llenar el espacio
 	Tour	Recorrido
 	Step	Paso
 	Closes the tour and remembers the step.	Cierra el recorrido y recuerda en qué paso ibas.
-		
-# widget_tools		
+
+# widget_tools
 	min is a code of two digits, like AS32, not	min es un código de dos dígitos, como AS32, no
 	a digit is 0 to 5, then 0 to 4, or X.	un dígito es de 0 a 5, luego de 0 a 4, o X.
 	There is no catalogue entry called	No hay una entrada del catálogo llamada
@@ -2381,8 +2381,8 @@ size	Fill	Llenar el espacio
 	is an element, not a widget: apply an add with its tag instead.	es un elemento, no un widget: usa add con su tag.
 	Third-party features are added in WebCraft's window	Las funciones de terceros se agregan en la ventana de WebCraft
 	The widget didn't become an add.	El widget no se convirtió en un add.
-		
-# widgets		
+
+# widgets
 	The catalogue has no widgets.	El catálogo no tiene widgets.
 	Insert a widget	Insertar un widget
 	Checks	Revisiones
@@ -2395,13 +2395,13 @@ size	Fill	Llenar el espacio
 	Asks for the details, then adds the widget.	Pide los datos y luego agrega el widget.
 	Puts the widget on the page.	Coloca el widget en la página.
 	Shows what the widget does and what it needs.	Muestra qué hace el widget y qué necesita.
-		
-# agents		
+
+# agents
 	Agents can't connect:	Los agentes no pueden conectarse:
 	WebCraft keeps no settings folder.	WebCraft no tiene una carpeta de ajustes.
 	there are no random numbers for a token.	no hay números aleatorios para crear un token.
-		
-# desktop		
+
+# desktop
 	A file of that name is in the site's folder now, and you haven't been asked about replacing it. Refresh the list and choose Get again.	Ahora hay un archivo con ese nombre en la carpeta del sitio, y no se te ha preguntado si quieres reemplazarlo. Actualiza la lista y elige Traer otra vez.
 	A folder on the way is a link or a file, so nothing is written there.	Una carpeta de la ruta es un acceso directo o un archivo, así que no se escribe nada ahí.
 	WebCraft sites	Sitios de WebCraft
@@ -2455,16 +2455,16 @@ size	Fill	Llenar el espacio
 	there are no .html files in	no hay archivos .html en
 	none of the .html files could be read in	no se pudo leer ningún archivo .html en
 	it is a project, but no page of it could be found or read in	es un proyecto, pero no se encontró ni se pudo leer ninguna de sus páginas en
-		
-# main		
+
+# main
 	WebCraft couldn't remember the recent files	WebCraft no pudo recordar los archivos recientes
 	WebCraft couldn't remember simple mode	WebCraft no pudo recordar el modo simple
 	WebCraft couldn't remember the language	WebCraft no pudo recordar el idioma
 	WebCraft couldn't remember the tour	WebCraft no pudo recordar el recorrido
 	WebCraft couldn't remember the agent settings	WebCraft no pudo recordar los ajustes de los agentes
 	WebCraft couldn't remember the sizes of its areas	WebCraft no pudo recordar el tamaño de sus paneles
-		
-# files		
+
+# files
 	the page that hosts WebCraft opens the files	la página donde está WebCraft abre los archivos
 	Opening a folder isn't available here.	Aquí no se puede abrir una carpeta.
 	Exporting into a folder isn't available here.	Aquí no se puede exportar a una carpeta.
