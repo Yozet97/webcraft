@@ -8,7 +8,7 @@
 //! and writes nothing.
 
 use egui::accesskit::Role;
-use egui::{Context, Id, Key, Modifiers, RichText, ScrollArea, TextEdit, Ui};
+use egui::{Context, Key, Modifiers, RichText, ScrollArea, TextEdit, Ui};
 use webcraft_export::into::{Action, Beside, Entry, Plan};
 use webcraft_export::targets::{KeptCode, Report, Target};
 use webcraft_export::{ReviewOptions, Styles};
@@ -273,7 +273,7 @@ impl ExportDialog {
             ui.add(TextEdit::singleline(&mut self.fields.gate).desired_width(200.0)).labelled_by(label.id).tip(tr("A word people must type before the draft shows."));
             ui.label(tr("The draft asks for this word before it shows. It is a door, not a lock: the word is written in the page, so it keeps a draft out of the way and does not keep it private."));
             if let Some(why) = &self.error {
-                ui.label(RichText::new(why.as_str()).color(ui.visuals().error_fg_color));
+                crate::dialog::answer(ui, RichText::new(why.as_str()).color(ui.visuals().error_fg_color));
             }
         });
     }
@@ -292,13 +292,18 @@ impl ExportDialog {
                 node.set_label(group);
             });
             // Two columns, read down the first and then the second (the order Tab takes), so the list is half as tall.
+            // A phone has the width for one.
+            let tight = crate::dialog::is_tight(ui.ctx());
+            let (columns, width) = if tight { (1, ui.available_width()) } else { (2, FORMAT_COLUMN_WIDTH) };
             ui.horizontal_top(|ui| {
-                for column in Target::ALL.chunks(Target::ALL.len().div_ceil(2)) {
+                for column in Target::ALL.chunks(Target::ALL.len().div_ceil(columns)) {
                     ui.vertical(|ui| {
-                        ui.set_width(FORMAT_COLUMN_WIDTH);
+                        ui.set_width(width);
                         for &target in column {
+                            // An id of its own, the same in one column and in two.
                             let radio = ui
-                                .radio(self.target == target && !self.draft, name_of(target))
+                                .push_id(name_of(target), |ui| ui.radio(self.target == target && !self.draft, name_of(target)))
+                                .inner
                                 .tip(tr("Chooses how the site is written out. The sentence under it says more."));
                             if radio.clicked() {
                                 self.target = target;
@@ -327,7 +332,7 @@ impl ExportDialog {
         ui.add_space(6.0);
         if !self.draft {
             let styles_group = tr("Write the classes as:");
-            ui.horizontal(|ui| {
+            crate::dialog::row(ui, |ui| {
                 ui.label(styles_group);
                 ui.scope(|ui| {
                     ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
@@ -348,7 +353,7 @@ impl ExportDialog {
             ui.label(styles_sentence(self.styles));
             ui.add_space(6.0);
         }
-        ui.horizontal(|ui| {
+        crate::dialog::last_row(ui, |ui| {
             if ui.button(tr("Next")).tip(tr("Goes to the next step.")).clicked() {
                 mv = Move::Next;
             }
@@ -416,7 +421,7 @@ impl ExportDialog {
             });
         }
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        crate::dialog::last_row(ui, |ui| {
             let choose = ui.button(tr("Choose folder…")).tip(tr("Opens a window to pick the folder to write into."));
             if self.draft && std::mem::take(&mut self.fresh) {
                 choose.request_focus();
@@ -497,7 +502,7 @@ fn review_step(fresh: &mut bool, plan: &Plan, stays: &[String], ui: &mut Ui) -> 
     let written = written_rows(plan);
     let kept: Vec<String> = plan.entries().iter().filter_map(kept_sentence).collect();
     let same = plan.entries().iter().filter(|e| e.action == Action::Same).count();
-    ScrollArea::vertical().max_height(260.0).id_salt("webcraft-export-plan").show(ui, |ui| {
+    crate::dialog::list(ui, ScrollArea::vertical().max_height(260.0).id_salt("webcraft-export-plan"), |ui| {
         if !written.is_empty() {
             rows(ui, tr("Will be written"), &written);
         }
@@ -517,7 +522,7 @@ fn review_step(fresh: &mut bool, plan: &Plan, stays: &[String], ui: &mut Ui) -> 
         }
     });
     ui.add_space(6.0);
-    ui.horizontal(|ui| {
+    crate::dialog::last_row(ui, |ui| {
         let write = ui.button(tr("Write the files")).tip(tr("Writes the site into the folder you chose."));
         if std::mem::take(fresh) {
             write.request_focus();
@@ -555,7 +560,7 @@ impl App {
         let Some(mut dialog) = self.export_dialog.take() else { return };
         let mut mv = Move::Stay;
         let versions = crate::properties::versions(self.doc.site());
-        egui::Modal::new(Id::unique("webcraft-export-dialog")).show(ctx, |ui| {
+        crate::dialog::show(ctx, "webcraft-export-dialog", |ui| {
             let name = tr("Export");
             ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
                 node.set_role(Role::Dialog);

@@ -169,10 +169,23 @@ impl<'a> ListBox<'a> {
         self.publish(ui, list_id, rect, row_h, &elided);
         if self.reveal
             && let Some(active) = self.active
+            && self.is_new(ui, list_id, active)
         {
             ui.scroll_to_rect(row_rect(rect, row_h, active), None);
         }
         events
+    }
+
+    /// Whether the active row is another one than when the list was last drawn, or has another place to show in. Only then does it come into view: a
+    /// finger or a wheel may leave it.
+    fn is_new(&self, ui: &Ui, list_id: Id, active: usize) -> bool {
+        let (key, pass) = (list_id.with("revealed"), ui.ctx().cumulative_pass_nr());
+        let now = (active, self.rows.len(), ui.clip_rect().height().round() as i32);
+        let (before, since, last) = ui.ctx().data(|d| d.get_temp(key)).unwrap_or((now, pass, 0));
+        // A list that opens has its size after two passes.
+        let since = if before != now || last + 2 < pass { pass } else { since };
+        ui.ctx().data_mut(|d| d.insert_temp(key, (now, since, pass)));
+        pass - since <= 2
     }
 
     /// Actions from assistive technology on a row: Click makes it the active one and activates it.
@@ -236,6 +249,8 @@ impl<'a> ListBox<'a> {
         let visuals = ui.visuals();
         let font = FontId::proportional(ui.text_style_height(&TextStyle::Body));
         let clip = ui.clip_rect();
+        // The rows of a phone are high enough for two lines, and the window is not wide.
+        let lines = if row_h >= 2.0 * font.size + 6.0 { 2 } else { 1 };
         for (index, text) in self.rows.iter().enumerate() {
             let band = row_rect(rect, row_h, index);
             if !band.intersects(clip) {
@@ -255,8 +270,8 @@ impl<'a> ListBox<'a> {
                 x += size + 4.0;
             }
             let mut job = LayoutJob::simple(text.clone(), font.clone(), ink, (band.right() - x - 2.0).max(0.0));
-            job.wrap.max_rows = 1;
-            job.wrap.break_anywhere = true;
+            job.wrap.max_rows = lines;
+            job.wrap.break_anywhere = lines == 1;
             job.wrap.overflow_character = Some(ELLIPSIS);
             let galley = painter.layout_job(job);
             if galley.elided {

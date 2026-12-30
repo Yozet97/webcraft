@@ -4,7 +4,7 @@
 //! ever learns a path from that answer. An agent never names a file: the tool takes the element's path and nothing else.
 
 use egui::accesskit::Role;
-use egui::{Button, Context, Id, Key, Modifiers, RichText, TextEdit};
+use egui::{Button, Context, Key, Modifiers, RichText, TextEdit};
 use webcraft_edit::{Command, Document, ElementPath};
 use webcraft_model::{Alt, Tag};
 
@@ -120,7 +120,7 @@ impl App {
         }
         let mut mv = Move::Stay;
         let waiting = dialog.asking.is_some();
-        egui::Modal::new(Id::unique("webcraft-replace-picture")).show(ctx, |ui| {
+        crate::dialog::show(ctx, "webcraft-replace-picture", |ui| {
             let name = tr("Replace the picture");
             ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
                 node.set_role(Role::Dialog);
@@ -155,11 +155,11 @@ impl App {
                 .tip(tr("Marks the picture as only decoration, so screen readers skip it and it needs no alt text."));
             ui.label(tr("The description stays as it was unless you change it here."));
             if let Some(why) = &dialog.error {
-                ui.label(RichText::new(why.as_str()).color(ui.visuals().error_fg_color));
+                crate::dialog::answer(ui, RichText::new(why.as_str()).color(ui.visuals().error_fg_color));
             }
             let ready = dialog.chosen.is_some() && (dialog.decorative || !dialog.alt.trim().is_empty());
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
+            crate::dialog::last_row(ui, |ui| {
                 if ui
                     .add_enabled(ready && !waiting, Button::new(tr("Replace picture")))
                     .tip(tr("Puts the chosen picture in place of the old one."))
