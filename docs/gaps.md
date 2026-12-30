@@ -4549,14 +4549,22 @@ kept its phone width in a larger window, and that the answer to a button, or the
 `crates/ui/src/dialog.rs` and `narrow.rs`. A list now shows its active row only when that row changes, at each window size.
 **Left:** the three columns of the Backend area are narrow on a phone (§13.7 of the design keeps them so).
 
-### WC-18b4: zoom, and handles for a finger · C · brief (2026-12-30) · after WC-18b1
+### WC-18b4: zoom, and handles for a finger · C · **done** (2026-12-30)
 `docs/editor.md` §13.3 and §13.5. Pinch and two fingers on the canvas; Zoom in, Zoom out and Fit in the toolbar; the page scrolls in the two directions
 when it is zoomed, and also when an element is moved to its edge; a size handle accepts a finger in an area of 44 points, and the nearer handle takes it. Zoom is not in the file and does not
 change the width of the page. **Tests:** kittests with two touches; a zoomed page selects the correct element; each zoom command without a gesture.
 
+**What was changed (WC-18b4):** `crates/ui/src/canvas/zoom.rs` has the zoom, the three buttons and the scroll at the edge. `crates/ui/src/canvas/sizing.rs`
+gives each handle its area for a finger. **Tests:** in `crates/ui/tests/narrow.rs`, and in `apps/webcraft-web/src/touches.rs` for the second finger in a browser. **Not tried:** a real phone.
+A separate review found 12 points. The most important: the page went out of view while a finger held an element at its edge, a second finger in a browser
+dropped the element, and a zoom that started on a handle changed the size. All are corrected.
+**Left:** the handle at the right of the page is not 44 points in a phone's width (§13.5 says why). Ctrl and the wheel do not zoom the page, and the View menu has no zoom.
+
 ### WC-18b5: a run on real phones · a person · after WC-18b1 to WC-18b4
 A person who did not build it opens the web build on an Android phone and on an iPhone, does the tour, and writes
 down each problem in `docs/dogfood/`. This part needs a person and two phones. No emulator can do it.
+Look also at these: two taps on a slow phone (egui measures their time when it draws, so a slow phone can miss the second one), a palm that touches the
+screen while a finger moves an element, and a zoom that starts at the edge of the screen.
 
 ### WC-21: first run asks whether an AI agent may use WebCraft · any · brief (C, 2026-12-03) · issue #4
 

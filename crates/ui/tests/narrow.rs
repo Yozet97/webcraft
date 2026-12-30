@@ -935,3 +935,375 @@ fn a_finger_scrolls_a_long_list_in_a_dialog_and_taps_a_row_at_its_end() {
         assert!(!has(&harness, Role::ListBox, "Items to insert"), "{size}");
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Zoom, and the handles
+
+/// Two fingers that go from `from` to `to` in twenty frames, and lift one after the other.
+fn two_fingers(harness: &mut Harness<'_, App>, from: [Pos2; 2], to: [Pos2; 2]) {
+    let button = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    let finger = |id, phase, pos| Event::Touch { device_id: TouchDeviceId(0), id: TouchId(id), phase, pos, force: None };
+    let send = |harness: &mut Harness<'_, App>, events: Vec<Event>| {
+        harness.input_mut().events.extend(events);
+        frames(harness, 1);
+    };
+    send(harness, vec![button(from[0], true), finger(1, TouchPhase::Start, from[0])]);
+    frames(harness, 2);
+    send(harness, vec![finger(2, TouchPhase::Start, from[1])]);
+    for step in 1..=20 {
+        let at = |i: usize| from[i] + (to[i] - from[i]) * (step as f32 / 20.0);
+        send(harness, vec![Event::PointerMoved(at(0)), finger(1, TouchPhase::Move, at(0)), finger(2, TouchPhase::Move, at(1))]);
+    }
+    frames(harness, 5);
+    send(harness, vec![finger(2, TouchPhase::End, to[1])]);
+    frames(harness, 5);
+    send(harness, vec![button(to[0], false), Event::PointerGone, finger(1, TouchPhase::End, to[0])]);
+    frames(harness, 120);
+    harness.run();
+}
+
+fn percent(harness: &Harness<'_, App>) -> f32 {
+    let labels = harness.root().children_recursive().filter_map(|n| n.accesskit_node().value());
+    labels.filter_map(|l| l.strip_suffix(" %")?.parse().ok()).next().unwrap()
+}
+
+fn page(harness: &Harness<'_, App>) -> egui::Rect {
+    rect(harness, Role::Group, "Page at 375 px")
+}
+
+/// The point of the page, in its own pixels, that is at `pos` on the screen.
+fn on_the_page(harness: &Harness<'_, App>, pos: Pos2) -> Vec2 {
+    (pos - page(harness).min) / (page(harness).width() / 375.0)
+}
+
+#[test]
+fn two_fingers_zoom_the_page_round_what_is_between_them() {
+    for size in [PHONE, vec2(1100.0, 1000.0)] {
+        let mut harness = at(size);
+        let before = page(&harness);
+        let middle = Pos2::new(before.left() + 150.0, before.top() + 120.0);
+        let what = on_the_page(&harness, middle);
+        let apart = |by: f32| [middle - vec2(by, 0.0), middle + vec2(by, 0.0)];
+        two_fingers(&mut harness, apart(40.0), apart(100.0));
+        let ratio = page(&harness).width() / before.width();
+        assert!((ratio - 2.5).abs() < 0.05, "{size}: {ratio}");
+        assert!((on_the_page(&harness, middle) - what).length() < 2.0, "{size}: {what} to {}", on_the_page(&harness, middle));
+        assert_eq!(harness.state().document().revision(), 0, "{size}: the site is the same");
+        assert_eq!(harness.state().document().selection(), None, "{size}: and nothing was tapped");
+        // Side by side they move it, in both directions.
+        let at = page(&harness);
+        two_fingers(&mut harness, apart(40.0), apart(40.0).map(|p| p - vec2(60.0, 50.0)));
+        let moved = page(&harness).min - at.min;
+        assert!((moved - vec2(-60.0, -50.0)).length() < 3.0, "{size}: {moved}");
+        assert!((page(&harness).width() - at.width()).abs() < 1.0, "{size}");
+        // Together again: no smaller than a quarter, and never lost at a side.
+        two_fingers(&mut harness, apart(120.0), apart(5.0));
+        two_fingers(&mut harness, apart(120.0), apart(5.0));
+        assert_eq!(percent(&harness), 25.0, "{size}");
+        assert_eq!(page(&harness).left(), before.left(), "{size}");
+    }
+}
+
+#[test]
+fn a_tap_on_a_zoomed_page_selects_what_is_under_the_finger_and_a_finger_scrolls_it_to_the_side() {
+    let mut harness = at(PHONE);
+    for _ in 0..3 {
+        button(&mut harness, "Zoom in");
+    }
+    assert!(page(&harness).width() > 500.0, "{}", percent(&harness));
+    let left = page(&harness).left();
+    swipe(&mut harness, Pos2::new(250.0, 400.0), 2, Pos2::new(150.0, 400.0));
+    assert!(page(&harness).left() < left - 60.0);
+    harness.state_mut().document_mut().select(Some(H1.to_vec())).unwrap();
+    harness.run();
+    harness.run_steps(20);
+    let intro = rect(&harness, Role::Paragraph, INTRO).intersect(shown(&harness, Region::Canvas)).center();
+    tap(&mut harness, intro);
+    assert_eq!(harness.state().document().selection(), Some(&vec![1, 1]));
+}
+
+#[test]
+fn each_zoom_command_works_without_a_gesture() {
+    let mut harness = at(PHONE);
+    let fit = percent(&harness);
+    let on = |harness: &Harness<'_, App>, name: &str| harness.get_by_role_and_label(Role::Button, name).accesskit_node().is_focused();
+    harness.get_by_role_and_label(Role::Button, "Zoom out").focus();
+    harness.run();
+    press(&mut harness, Key::Tab);
+    for size in [100.0, 125.0, 150.0, 200.0, 300.0, 400.0, 400.0] {
+        press(&mut harness, Key::Enter);
+        assert_eq!(percent(&harness), size);
+        assert_eq!(harness.state().status(), format!("The page is shown at {size} %"));
+        assert!(on(&harness, "Zoom in"), "{size}: the keyboard stays");
+    }
+    press_with(&mut harness, Modifiers::SHIFT, Key::Tab);
+    for size in [300.0, 200.0, 150.0, 125.0, 100.0, 75.0, 67.0, 50.0, 33.0, 25.0, 25.0] {
+        press(&mut harness, Key::Enter);
+        assert_eq!(percent(&harness), size);
+    }
+    assert!(on(&harness, "Zoom out"));
+    press(&mut harness, Key::Tab);
+    press(&mut harness, Key::Tab);
+    for _ in 0..2 {
+        press(&mut harness, Key::Enter);
+        assert_eq!(percent(&harness), fit);
+        assert!(on(&harness, "Fit"));
+    }
+    assert!(!harness.state().is_edited(), "zoom is not in the file");
+}
+
+#[test]
+fn a_wide_window_shows_the_zoom_buttons_only_where_the_screen_has_been_touched() {
+    let mut harness = at(vec2(1100.0, 1000.0));
+    assert!(!has(&harness, Role::Button, "Zoom in"));
+    let middle = page(&harness).center();
+    tap(&mut harness, middle);
+    assert!(has(&harness, Role::Button, "Zoom in"));
+    two_fingers(&mut harness, [middle - vec2(30.0, 0.0), middle + vec2(30.0, 0.0)], [middle - vec2(60.0, 0.0), middle + vec2(60.0, 0.0)]);
+    assert_eq!(percent(&harness), 200.0);
+    button(&mut harness, "Fit");
+    assert_eq!(percent(&harness), 100.0);
+}
+
+#[test]
+fn two_fingers_that_only_move_leave_the_page_fitting() {
+    let mut harness = at(PHONE);
+    let from = [Pos2::new(120.0, 450.0), Pos2::new(220.0, 450.0)];
+    let top = page(&harness).top();
+    two_fingers(&mut harness, from, from.map(|p| p - vec2(0.0, 80.0)));
+    assert!(page(&harness).top() < top - 60.0);
+    harness.set_size(vec2(320.0, 667.0));
+    harness.run();
+    assert!(page(&harness).right() < 320.0, "it fits the smaller window: {}", page(&harness));
+}
+
+#[test]
+fn two_fingers_on_the_handles_zoom_and_size_nothing() {
+    let mut harness = at(PHONE);
+    let section = Some(vec![1]);
+    harness.state_mut().document_mut().select(section.clone()).unwrap();
+    harness.run();
+    // The left edge of the section, where a handle is, and the right one.
+    let at = shown(&harness, Region::Canvas).intersect(page(&harness));
+    let y = at.center().y;
+    for x in [30.0, 10.0] {
+        two_fingers(
+            &mut harness,
+            [Pos2::new(at.left() + x, y), Pos2::new(at.left() + 100.0, y)],
+            [Pos2::new(at.left() + x, y), Pos2::new(at.left() + 180.0, y)],
+        );
+        assert_eq!(harness.state().document().revision(), 0, "{x}");
+        assert_eq!(harness.state().document().selection(), section.as_ref(), "{x}");
+        assert!(percent(&harness) > 130.0, "{x}: {} {:?} {:?}", percent(&harness), handles(&harness), harness.state().status());
+        button(&mut harness, "Fit");
+    }
+}
+
+#[test]
+fn a_second_finger_while_an_element_moves_changes_nothing() {
+    let mut harness = at(PHONE);
+    harness.state_mut().document_mut().select(Some(H1.to_vec())).unwrap();
+    harness.run();
+    let from = rect(&harness, Role::Heading, TITLE).center();
+    let size = page(&harness).size();
+    touch(&mut harness, TouchPhase::Start, from);
+    frames(&mut harness, LONG);
+    touch(&mut harness, TouchPhase::Move, from + vec2(0.0, 30.0));
+    let second = |phase, pos| Event::Touch { device_id: TouchDeviceId(0), id: TouchId(2), phase, pos, force: None };
+    for (phase, x) in [(TouchPhase::Start, 40.0), (TouchPhase::Move, 80.0), (TouchPhase::Move, 140.0), (TouchPhase::End, 140.0)] {
+        harness.input_mut().events.push(second(phase, from + vec2(x, 0.0)));
+        frames(&mut harness, 2);
+    }
+    assert_eq!(page(&harness).size(), size);
+    let to = Pos2::new(from.x, rect(&harness, Role::Paragraph, INTRO).bottom() - 3.0);
+    touch(&mut harness, TouchPhase::Move, to);
+    touch(&mut harness, TouchPhase::End, to);
+    harness.run();
+    assert_eq!(harness.state().status(), "Moved.");
+}
+
+#[test]
+fn an_element_held_at_the_edge_scrolls_the_page_as_far_as_it_goes() {
+    let mut harness = at(vec2(375.0, 500.0));
+    harness.state_mut().document_mut().select(Some(H1.to_vec())).unwrap();
+    harness.run();
+    let (from, top) = (rect(&harness, Role::Heading, TITLE).center(), page_top(&harness));
+    let window = shown(&harness, Region::Canvas);
+    touch(&mut harness, TouchPhase::Start, from);
+    frames(&mut harness, LONG);
+    let hold = |harness: &mut Harness<'_, App>, y: f32, count: usize| {
+        touch(harness, TouchPhase::Move, Pos2::new(from.x, y));
+        frames(harness, count);
+        page(harness)
+    };
+    hold(&mut harness, from.y + 20.0, 1);
+    let end = hold(&mut harness, window.bottom() - 6.0, 400);
+    assert!(end.top() < top - 80.0, "{top} to {end}");
+    assert!((window.bottom() - end.bottom()).abs() < 16.0, "the end of the page is at the end of {window}: {end}");
+    assert_eq!(hold(&mut harness, window.bottom() - 6.0, 100), end, "and stays there");
+    let start = hold(&mut harness, window.top() + 6.0, 400);
+    assert_eq!(start.top(), top);
+    assert_eq!(hold(&mut harness, window.top() + 6.0, 100), start);
+    hold(&mut harness, window.bottom() - 6.0, 30);
+    touch(&mut harness, TouchPhase::End, Pos2::new(from.x, window.bottom() - 6.0));
+    harness.run();
+    assert_eq!(harness.state().status(), "Moved.");
+}
+
+#[test]
+fn a_finger_that_rests_near_the_edge_scrolls_nothing_and_selects_what_it_is_on() {
+    let mut harness = at(vec2(568.0, 320.0));
+    harness.state_mut().document_mut().select(Some(H1.to_vec())).unwrap();
+    harness.run();
+    harness.run_steps(20);
+    let window = shown(&harness, Region::Canvas);
+    let title = rect(&harness, Role::Heading, TITLE).intersect(window);
+    let near = Pos2::new(title.center().x, title.bottom().min(window.bottom()) - 4.0);
+    let before = page(&harness);
+    touch(&mut harness, TouchPhase::Start, near);
+    frames(&mut harness, LONG + 60);
+    assert_eq!(page(&harness), before);
+    touch(&mut harness, TouchPhase::End, near);
+    harness.run();
+    assert_eq!((page(&harness), harness.state().document().revision()), (before, 0));
+    assert_eq!(harness.state().document().selection(), Some(&H1.to_vec()));
+}
+
+#[test]
+fn a_small_drawn_box_can_be_moved_and_resized_by_a_finger() {
+    let mut site = slice_site();
+    site.pages[0].body = vec![Element::new(Tag::Div, "Area")];
+    let mut doc = Document::new(site);
+    doc.apply(Command::Unlayout { path: vec![0], rects: Vec::new() }).unwrap();
+    doc.apply(Command::Draw { parent: vec![0], rect: Rect { x: 100.0, y: 80.0, w: 24.0, h: 24.0 } }).unwrap();
+    doc.select(Some(vec![0, 0])).unwrap();
+    let mut harness = at(PHONE);
+    harness.state_mut().open_document(doc, None);
+    harness.run();
+    let scale = page(&harness).width() / 375.0;
+    let on = page(&harness).min + vec2(105.0, 85.0) * scale;
+    // A tap first: a finger is what works the page.
+    tap(&mut harness, on);
+    let drawn = |harness: &Harness<'_, App>| harness.state().document().site().pages[0].body[0].children[0].drawn.clone().unwrap();
+    touch(&mut harness, TouchPhase::Start, on);
+    frames(&mut harness, LONG);
+    touch(&mut harness, TouchPhase::Move, on + vec2(40.0, 0.0) * scale);
+    touch(&mut harness, TouchPhase::End, on + vec2(40.0, 0.0) * scale);
+    harness.run();
+    let moved = drawn(&harness);
+    assert!((moved.x - 140.0).abs() <= 1.0 && moved.w == 24.0, "{moved:?}");
+    // Outside of it, beside the corner.
+    let corner = page(&harness).min + vec2(moved.x as f32 + 24.0 + 12.0, 80.0 + 24.0 - 3.0) * scale;
+    swipe(&mut harness, corner, 2, corner + vec2(30.0, 10.0) * scale);
+    let sized = drawn(&harness);
+    assert!((sized.w - 54.0).abs() <= 1.0 && (sized.h - 34.0).abs() <= 1.0 && sized.x == moved.x, "{sized:?}");
+}
+
+#[test]
+fn two_taps_on_a_wide_text_of_a_zoomed_page_edit_that_text() {
+    let mut harness = at(PHONE);
+    for _ in 0..3 {
+        button(&mut harness, "Zoom in");
+    }
+    let title = rect(&harness, Role::Heading, TITLE);
+    let window = shown(&harness, Region::Canvas);
+    assert!(title.width() > window.width());
+    // With the start of the text out of view, above the canvas and at its side.
+    let fingers = [window.center() - vec2(40.0, 0.0), window.center() + vec2(40.0, 0.0)];
+    two_fingers(&mut harness, fingers, fingers.map(|p| p - vec2(40.0, 60.0)));
+    let (before, title) = (page(&harness), rect(&harness, Role::Heading, TITLE));
+    let at = Pos2::new(window.center().x, title.bottom() - 10.0);
+    tap(&mut harness, at);
+    assert_eq!(harness.state().document().selection(), Some(&H1.to_vec()));
+    assert_eq!(page(&harness), before, "the page stays where it was tapped");
+    two_taps(&mut harness, at);
+    assert!(has(&harness, Role::Button, "Done"), "{}", harness.state().status());
+}
+
+/// The handles that show, each with where it is and its value.
+fn handles(harness: &Harness<'_, App>) -> Vec<(String, egui::Rect, f64)> {
+    let names = ["Width handle", "Padding top handle", "Padding right handle", "Padding bottom handle", "Padding left handle"];
+    let one = |name: &&str| {
+        let node = harness.query_by_role_and_label(Role::Slider, name)?;
+        Some(((*name).to_owned(), node.rect(), node.accesskit_node().numeric_value()?))
+    };
+    names.iter().filter_map(one).collect()
+}
+
+#[test]
+fn a_finger_beside_a_handle_takes_the_nearer_one() {
+    let mut harness = at(PHONE);
+    // The section round the title: large enough for all of its handles, once the screen has been touched.
+    let section = Some(vec![1]);
+    // From where the page starts, which is below the toolbar.
+    let mut window = shown(&harness, Region::Canvas);
+    window.min.y = page(&harness).top();
+    tap(&mut harness, window.center());
+    let select = |harness: &mut Harness<'_, App>| {
+        harness.state_mut().document_mut().select(section.clone()).unwrap();
+        harness.run();
+        harness.run_steps(4);
+    };
+    select(&mut harness);
+    let grips = handles(&harness);
+    let window = window.intersect(page(&harness));
+    let mut taken = Vec::new();
+    // On each handle and on its four sides, where no other one is nearer.
+    for (name, grip, _) in &grips {
+        for by in [vec2(-18.0, 0.0), vec2(18.0, 0.0), vec2(0.0, -18.0), vec2(0.0, 18.0), vec2(0.0, 0.0)] {
+            let beside = grip.center() + by;
+            if !window.shrink(2.0).contains(beside) {
+                continue;
+            }
+            let nearest = grips.iter().min_by(|a, b| a.1.distance_to_pos(beside).total_cmp(&b.1.distance_to_pos(beside))).unwrap();
+            if nearest.0 != *name {
+                continue;
+            }
+            let sideways = !name.contains("top") && !name.contains("bottom");
+            let to = beside + if sideways { vec2(if beside.x > 180.0 { -12.0 } else { 12.0 }, 0.0) } else { vec2(0.0, 12.0) };
+            let before = handles(&harness);
+            touch(&mut harness, TouchPhase::Start, beside);
+            touch(&mut harness, TouchPhase::Move, beside + (to - beside) * 0.7);
+            touch(&mut harness, TouchPhase::Move, to);
+            frames(&mut harness, 2);
+            assert!(harness.state().status().contains("size handle"), "{name} {by}: {}", harness.state().status());
+            let changed: Vec<_> = handles(&harness).into_iter().zip(before).filter(|(now, was)| now.2 != was.2).map(|(now, _)| now.0).collect();
+            assert_eq!(changed, std::slice::from_ref(name), "{by}");
+            taken.push(name.clone());
+            press(&mut harness, Key::Escape);
+            touch(&mut harness, TouchPhase::End, to);
+            harness.run();
+            assert_eq!(harness.state().document().revision(), 0, "{name}: Escape");
+            // A tap there is on the page: it changes no size, and it selects what is under it.
+            touch(&mut harness, TouchPhase::Start, beside);
+            touch(&mut harness, TouchPhase::Move, beside + vec2(2.0, 1.0));
+            touch(&mut harness, TouchPhase::End, beside + vec2(2.0, 1.0));
+            harness.run();
+            assert_eq!(harness.state().document().revision(), 0, "{name} {by}: a tap {:?}", harness.state().status());
+            assert!(harness.state().document().selection().is_some_and(|path| path[0] == 1), "{name}: {:?}", harness.state().document().selection());
+            select(&mut harness);
+        }
+    }
+    taken.dedup();
+    assert!(taken.len() >= 3, "{taken:?} of {grips:?}");
+}
+
+#[test]
+fn a_mouse_on_a_computer_with_a_touch_screen_takes_only_the_handle_it_is_on() {
+    let mut harness = at(vec2(1100.0, 1000.0));
+    let title = rect(&harness, Role::Heading, TITLE);
+    tap(&mut harness, title.center());
+    harness.state_mut().document_mut().select(Some(vec![1])).unwrap();
+    harness.hover_at(title.center());
+    harness.run();
+    let (_, grip, _) = handles(&harness).remove(0);
+    let beside = grip.center() - vec2(15.0, 0.0);
+    harness.drag_at(beside);
+    harness.run_steps(2);
+    harness.hover_at(beside - vec2(20.0, 0.0));
+    harness.run_steps(2);
+    let status = harness.state().status().to_owned();
+    assert!(status.starts_with("Dragging. Let go to drop it"), "it moves the element: {status}");
+    harness.drop_at(beside - vec2(20.0, 0.0));
+    harness.run();
+}
