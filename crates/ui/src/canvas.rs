@@ -70,6 +70,10 @@ pub(crate) struct CanvasState {
     pub(crate) laid: Option<Laid>,
     /// The selection the canvas has already scrolled to.
     revealed: Option<ElementPath>,
+    /// What egui's scroll area around the page calls its background, which a drag scrolls (`scroll_by_finger`).
+    scroll: Option<Id>,
+    /// The press that is going on came from a finger.
+    finger: bool,
     /// The drag on the page that is going on: drawing a box, or moving or resizing one.
     gesture: Option<Gesture>,
     /// The run of arrow keys that is moving or resizing one box, so that it is one undo step.
@@ -102,6 +106,8 @@ impl Default for CanvasState {
             drag: None,
             laid: None,
             revealed: None,
+            scroll: None,
+            finger: false,
             gesture: None,
             run: None,
             preview: None,
@@ -605,8 +611,18 @@ impl App {
         let room = ui.available_width();
 
         let mut acts = Vec::new();
-        self.toolbar(ui, &breakpoints, room, &mut acts);
-        ui.label(RichText::new(tr("Preview: text widths are approximate.")).weak());
+        if self.narrow {
+            // One row that scrolls to the side, not two or three, so that the page gets the height.
+            ScrollArea::horizontal().id_salt("webcraft-canvas-toolbar").show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    self.toolbar(ui, &breakpoints, room, &mut acts);
+                    approximate(ui);
+                });
+            });
+        } else {
+            self.toolbar(ui, &breakpoints, room, &mut acts);
+            approximate(ui);
+        }
         // An empty page says what to do first, with the key the keymap gives for it.
         if self.doc.open_page().is_some_and(|page| page.body.iter().all(|e| e.tag == Tag::Main && e.children.is_empty() && e.text.is_none())) {
             ui.label(crate::tips::with_shortcut(&ctx, tr("This page is empty: add the first element with Insert…"), crate::commands::INSERT_SEARCH));
@@ -629,11 +645,12 @@ impl App {
         } else {
             std::collections::HashSet::new()
         };
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        let scrolled = ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             let shown = preview.as_ref().map(|p| &p.laid).or(edit_laid.as_ref()).or(size_laid.as_ref()).or(laid.as_ref());
             let groups = preview.as_ref().map_or(&[][..], |p| p.groups.as_slice());
             self.surface(ui, shown, groups, &breakpoints, scale, selection.as_ref(), busy, &mut acts);
         });
+        self.canvas.scroll = Some(scrolled.id.with("area"));
         self.canvas.laid = laid;
         self.canvas.preview = preview;
         self.canvas.edit_laid = edit_laid.filter(|_| self.canvas.editing.is_some());
@@ -699,7 +716,8 @@ impl App {
 
     /// The width field, a button per breakpoint and the scale.
     fn toolbar(&mut self, ui: &mut Ui, breakpoints: &[Breakpoint], room: f32, acts: &mut Vec<Act>) {
-        ui.horizontal_wrapped(|ui| {
+        let narrow = self.narrow;
+        let row = |ui: &mut Ui| {
             let mut width = self.canvas.width;
             let label = ui.label(tr("Width"));
             let field = DragValue::new(&mut width).range(MIN_WIDTH..=MAX_WIDTH).speed(1.0).fixed_decimals(0).update_while_editing(false);
@@ -758,7 +776,12 @@ impl App {
                     self.status = tr("Showing the page in dark mode.").to_owned();
                 }
             }
-        });
+        };
+        if narrow {
+            ui.horizontal(row);
+        } else {
+            ui.horizontal_wrapped(row);
+        }
     }
 
     /// The ruler, the page and its handle, inside the scroll area. `groups` are the paths (and
@@ -861,7 +884,9 @@ impl App {
         let hovered = hover.and_then(deepest);
         // A click or a drag on the page puts the keyboard on it, so the arrows that follow move
         // the box just pressed rather than whatever had the keyboard before.
-        if (surface.clicked() || surface.drag_started()) && !busy {
+        let corner = drawn_box.as_ref().and_then(|(path, _)| page.items.iter().find(|i| i.placed.path == *path)).map(|i| rect_of(&i.placed));
+        let began = !busy && self.drag_began(ui, &surface, corner.map(drawing::handle_rect));
+        if began || (surface.clicked() && !busy) {
             surface.request_focus();
         }
         if surface.clicked()
@@ -878,13 +903,11 @@ impl App {
         }
         let mut rubber = None;
         if !busy {
-            if surface.drag_started()
-                && let Some(origin) = ui.input(|i| i.pointer.press_origin())
-            {
+            if began && let Some(origin) = ui.input(|i| i.pointer.press_origin()) {
                 self.canvas.gesture = self.start_gesture(origin, page, &rect_of, drawn_box.as_ref());
             }
             if let Some(gesture) = self.canvas.gesture.clone() {
-                let now = ui.input(|i| i.pointer.latest_pos()).unwrap_or(gesture.origin);
+                let now = ui.input(|i| i.pointer.interact_pos()).unwrap_or(gesture.origin);
                 let wanted = gesture.rect_at(now, scale);
                 if surface.dragged() {
                     match gesture.tool {
@@ -913,7 +936,10 @@ impl App {
                     }
                 }
             }
-            self.flow_drag(ui, page, &surface, page_rect, scale, acts);
+            self.flow_drag(ui, page, &surface, began, page_rect, scale, acts);
+            if began && self.canvas.gesture.is_none() && self.canvas.moving.is_none() {
+                self.scroll_by_finger(ui);
+            }
         } else {
             self.canvas.gesture = None;
             self.canvas.moving = None;
@@ -999,6 +1025,46 @@ impl App {
         // The handle.
         let handle = Rect::from_min_size(Pos2::new(page_rect.right(), page_rect.top()), vec2(HANDLE, page_h.max(40.0)));
         self.handle(ui, handle, scale, busy, acts);
+    }
+
+    /// Whether a drag on the page that edits it begins now. A mouse's begins when it moves. A finger's begins after a long touch, because a finger
+    /// that moves at once scrolls the page, as it does everywhere else on a touch screen (`docs/editor.md` §13.3). On `corner`, the handle of a
+    /// drawn box, it begins at once, as on the other handles.
+    fn drag_began(&mut self, ui: &Ui, surface: &egui::Response, corner: Option<Rect>) -> bool {
+        let (touches, fingers, down, origin) =
+            ui.input(|i| (i.any_touches(), i.multi_touch().map_or(1, |m| m.num_touches), i.pointer.any_down(), i.pointer.press_origin()));
+        self.canvas.finger = touches || (self.canvas.finger && down);
+        if !self.canvas.finger {
+            return surface.drag_started();
+        }
+        if !touches {
+            // The system took the touch away (a browser's `touchcancel`), and nothing says that the press ended: it does here, and edits nothing.
+            self.canvas.moving = None;
+            self.canvas.gesture = None;
+            if surface.dragged() || surface.drag_started() {
+                ui.ctx().stop_dragging();
+            }
+            return false;
+        }
+        if surface.long_touched() && fingers == 1 {
+            // egui ends the press here, as a click with the other button: it goes on, as a drag of the page.
+            ui.ctx().set_dragged_id(surface.id);
+            return true;
+        }
+        if surface.drag_started() {
+            if corner.zip(origin).is_some_and(|(corner, origin)| corner.contains(origin)) {
+                return true;
+            }
+            self.scroll_by_finger(ui);
+        }
+        false
+    }
+
+    /// Gives the drag that is going on to the scroll area around the page.
+    fn scroll_by_finger(&self, ui: &Ui) {
+        if let Some(scroll) = self.canvas.scroll.filter(|_| ui.input(|i| i.any_touches())) {
+            ui.ctx().set_dragged_id(scroll);
+        }
     }
 
     /// Decides what a drag that starts at `origin` does: resizes the selected box from its handle,
@@ -1215,6 +1281,11 @@ impl App {
             ui.painter().rect_stroke(rect, 2.0, Stroke::new(2.0, accent(ui)), StrokeKind::Inside);
         }
     }
+}
+
+/// Says once that the page here is not to the pixel what a browser shows.
+fn approximate(ui: &mut Ui) {
+    ui.label(RichText::new(tr("Preview: text widths are approximate.")).weak());
 }
 
 /// The colour of outlines drawn on the white page: the selection colour that stands out from

@@ -266,7 +266,7 @@ recorded in `docs/feature-names.md` in the brief that first shows it.
 
 ## 13. A phone, and a finger (WC-18b)
 
-**State:** designed 2026-12-30. The web build (WC-18a1, WC-18a2) is complete, so this work can start. The parts are WC-18b1 to WC-18b5 in
+**State:** designed 2026-12-30; WC-18b1 is built. The web build (WC-18a1, WC-18a2) is complete. The parts are WC-18b1 to WC-18b5 in
 `docs/gaps.md`. Nova is not available for each choice, so this section gives the default for each one. §13.9 lists the choices that Nova
 may want to change.
 
@@ -288,6 +288,7 @@ upright. The second limit is for a phone on its side, which is wide but only abo
 - The layout comes from the size only. It does not come from the type of device, the name of the browser or the first touch. A layout that
   changes at the first touch would move the control from below the finger.
 - The document, the selection, the undo steps and the open areas do not change when the layout changes. A person can turn the phone during an edit.
+  If a field has the keyboard when the layout changes, its text goes into the site first.
 
 ### 13.2 One area at a time
 
@@ -314,6 +315,8 @@ upright. The second limit is for a phone on its side, which is wide but only abo
 - **The area that shows is the area that has the keyboard.** The window already keeps that value for F6 (§4). The narrow layout draws
   only that area. Thus each command that moves the keyboard to an area also shows the area: F6, Enter on the canvas (Properties), a problem
   that opens the Backend area, and View › Notes.
+- **Words are not lost.** When another area opens, the area before it draws one more time without the keyboard. A field, or a text that is open on the
+  canvas, then puts its words into the site, as it does on the desktop when the keyboard leaves it.
 - **The area bar** is at the bottom, where a thumb can reach it. It has one tab for each area that the View menu shows, in the F6 sequence. If the
   tabs are wider than the screen, the bar scrolls to the side, and the tab of the open area scrolls into view.
 - **What collapses:** the left column, the right column and the bottom area. No area is removed. Each one gets the full width.
@@ -342,6 +345,8 @@ A finger and a mouse are different. A mouse has a wheel to scroll, and a finger 
 - **Press, then drag** starts after the time that egui uses for a long touch (0.8 seconds). A finger that moves before that time scrolls. A
   finger that lifts before that time taps. These rules are the same at each window size, so a finger on a laptop screen does the same as a
   finger on a phone. A mouse and a pen that acts as a mouse do not change.
+- If the phone takes the touch away (a message that slides in, or the back gesture), the action stops. An element stays in its old place, and a
+  drawn box stays where the finger left it.
 - **Each gesture has another way** (the last column). A person who cannot hold, drag or pinch can do all of the work (WCAG 2.2, 2.5.1 Pointer Gestures and
   2.5.7 Dragging Movements).
 - Zoom is a property of the view. It is not in the file, and it does not change the width of the page (§3), so it does not change
@@ -361,7 +366,9 @@ A finger and a mouse are different. A mouse has a wheel to scroll, and a finger 
 
 - In the narrow layout each control is **44 points** high or more: tabs, buttons, fields, rows of a list and rows of the layer tree. The minimum of WCAG 2.2 AA is
   24 by 24 CSS px (2.5.8). 44 is the AAA value (2.5.5), and phone makers recommend 44 to 48.
-- The values come from the spacing of the style, in one place, not from each control.
+- The values come from the spacing of the style, in one place, not from each control (`crates/ui/src/narrow.rs`).
+- **Two exceptions:** a drop-down and a row of a menu come from craft-ui, which has two densities and no size for a finger. The narrow layout uses
+  the larger density: 30 points. This is more than the AA minimum. 44 points needs a change in craft-libs (WC-18b3).
 - A size handle on the canvas is drawn 8 points thick, as now. For a finger, the area that accepts the touch is 44 points. Where two of
   these areas are on the same place, the nearer handle takes the touch.
 - The size comes from the narrow layout and not from the touch, for the reason in §13.1. In a wide window with a touch screen the controls
