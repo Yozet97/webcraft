@@ -130,6 +130,10 @@ pub struct App {
     /// The window is a phone's size, so one area shows at a time (`narrow`), and the tab its bar has scrolled to.
     pub(crate) narrow: bool,
     pub(crate) bar_at: Option<(Region, i32)>,
+    /// The size of the window without a phone's keyboard over it (`set_whole_size`), whether one is open, and whether what scrolls must move at once.
+    pub(crate) whole_size: Option<egui::Vec2>,
+    pub(crate) keyboard_open: bool,
+    pub(crate) still: bool,
     /// The narrow layout's bar has the keyboard, and the area that drew in the last frame.
     pub(crate) on_bar: bool,
     pub(crate) drawn: Option<Region>,
@@ -242,7 +246,7 @@ pub struct App {
     areas: AreaSizes,
     /// The sizes were set from outside (a command, or `set_area_sizes`): the panels take them at
     /// the next frame.
-    areas_set: bool,
+    pub(crate) areas_set: bool,
     /// The properties form's own state: the width edits go to, and half-made edits.
     pub(crate) props: PropertiesState,
     /// The canvas's own state: the page width, and the page as last laid out.
@@ -272,6 +276,9 @@ impl App {
             pending_focus: None,
             rects: [egui::Rect::NOTHING; 10],
             narrow: false,
+            whole_size: None,
+            keyboard_open: false,
+            still: false,
             bar_at: None,
             on_bar: false,
             drawn: None,
@@ -746,7 +753,7 @@ impl App {
         for area in Area::ALL {
             if set {
                 areas::store(ctx, root, area, self.areas.get(area));
-            } else if let Some(size) = areas::load(ctx, root, area) {
+            } else if let Some(size) = areas::load(ctx, root, area).filter(|_| !self.keyboard_open) {
                 self.areas.set(area, size);
             }
         }
@@ -1245,6 +1252,7 @@ impl App {
     pub fn ui(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.choose_layout(ui);
+        self.look_for_the_keyboard(ui);
         let said = self.status.clone();
         self.begin_frame(&ctx);
         if let Some((text, how)) = self.pasted.take() {
@@ -1299,7 +1307,12 @@ impl App {
         }
         self.keys(&ctx);
 
-        if !self.native_menu {
+        // A phone's keyboard leaves little room, so the bar of areas waits until it closes. On a phone on its side the menus and the status line
+        // wait too.
+        let room = ui.ctx().content_rect().size();
+        let covered = self.narrow && self.keyboard_open;
+        let bars = !(covered && crate::narrow::is_low(room));
+        if !self.native_menu && bars {
             egui::Panel::top("webcraft-menu").show(ui, |ui| self.menu(ui));
         }
         // The menu choices, run once the bar has closed its menus (a pass after the pick): the keyboard goes back from
@@ -1324,17 +1337,21 @@ impl App {
         if self.simple {
             egui::Panel::top("webcraft-simple").show(ui, |ui| self.simple_line(ui));
         }
-        if self.narrow {
+        if covered {
+            self.on_bar = false;
+        } else if self.narrow {
             egui::Panel::bottom("webcraft-area-bar").show(ui, |ui| self.area_bar(ui));
         }
-        egui::Panel::bottom("webcraft-status").show(ui, |ui| self.status_line(ui));
+        if bars {
+            egui::Panel::bottom("webcraft-status").show(ui, |ui| self.status_line(ui));
+        }
         if self.narrow {
             self.narrow_area(ui);
         } else {
             (self.on_bar, self.drawn) = (false, None);
             self.wide_areas(ui);
             // Squeezed for one frame in a window that has just become a phone's (`choose_layout`): the sizes come back.
-            self.areas_set |= crate::narrow::is_narrow(ui.ctx().content_rect().size());
+            self.areas_set |= self.has_a_phones_size(ui.ctx().content_rect().size());
         }
         self.image_modal(&ctx);
         self.page_modal(&ctx);
@@ -1367,12 +1384,16 @@ impl App {
 
     /// The desktop layout (`docs/editor.md` §4): every area that is on, side by side.
     fn wide_areas(&mut self, ui: &mut Ui) {
-        if (self.show_code && !self.simple)
-            || (self.show_problems && !self.simple)
-            || self.show_notes
-            || self.show_publish
-            || (self.show_files && !self.simple)
-            || (self.show_backend && !self.simple)
+        // Over a tablet's keyboard there is no room for the area at the bottom and the page. The one that is typed in stays.
+        let at_the_bottom = !matches!(self.focus, None | Some(Region::Canvas | Region::Pages | Region::Layers | Region::Properties));
+        let room = !self.keyboard_open || at_the_bottom;
+        if room
+            && ((self.show_code && !self.simple)
+                || (self.show_problems && !self.simple)
+                || self.show_notes
+                || self.show_publish
+                || (self.show_files && !self.simple)
+                || (self.show_backend && !self.simple))
         {
             egui::Panel::bottom("webcraft-bottom")
                 .resizable(true)

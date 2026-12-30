@@ -75,6 +75,10 @@ version `"1"`). Two opt-in transports carry the same messages:
   the host are untrusted input: their length is checked before they are copied, and the site is read with the same
   limits as a file opened from disk.
 
+- **Phones.** The page makes itself smaller when the phone's keyboard opens. A frame doesn't hear of that keyboard, so a page that frames the
+  editor makes the frame smaller itself (`window.visualViewport` on the framing page). The editor then sees only a small window: a tablet's
+  frame of less than 480 px gets the phone layout, and a phone's frame keeps all of its bars.
+
 ## Renderer
 
 WebCraft renders with wgpu: WebGPU when the browser has it, WebGL2 otherwise. `?webgl` on the URL forces WebGL2

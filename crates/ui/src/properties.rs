@@ -315,10 +315,11 @@ impl App {
         };
         let (Some(path), Some(element)) = (selected, element) else {
             let mut page_edits = Vec::new();
-            ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            ScrollArea::vertical().animated(!self.still).auto_shrink([false, false]).show(ui, |ui| {
                 ui.label(nothing);
                 page_access_group(ui, &page, &mut page_edits);
                 page_code_group(ui, &mut self.props, &page, &mut page_edits);
+                crate::narrow::keep_field_in_view(ui);
             });
             for edit in page_edits {
                 self.run_page_code(edit);
@@ -375,7 +376,7 @@ impl App {
         let mut page_edits = Vec::new();
         let mut width = None;
         let state = &mut self.props;
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        ScrollArea::vertical().animated(!self.still).auto_shrink([false, false]).show(ui, |ui| {
             width = scope_picker(ui, &facts);
             element_group(ui, state, &facts, &mut edits);
             if let Some((line, seen)) = &rating_lines {
@@ -400,6 +401,7 @@ impl App {
             }
             page_access_group(ui, &page, &mut page_edits);
             page_code_group(ui, state, &page, &mut page_edits);
+            crate::narrow::keep_field_in_view(ui);
         });
         if let Some(width) = width {
             self.canvas.set_width(width);
@@ -1279,7 +1281,7 @@ impl App {
         };
         let mut edits = Vec::new();
         let state = &mut self.props;
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        ScrollArea::vertical().animated(!self.still).auto_shrink([false, false]).show(ui, |ui| {
             group(ui, tr("This part"), |ui| {
                 ui.label(label(&element));
                 match change {
@@ -1319,6 +1321,7 @@ impl App {
                     }
                 });
             });
+            crate::narrow::keep_field_in_view(ui);
         });
         for edit in edits {
             match edit {
