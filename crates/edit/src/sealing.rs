@@ -2,6 +2,8 @@
 //! the value round it or changing whose keys open it is the designer's ([`webcraft_model::unsealing`] has the rule). It is judged over everything an
 //! agent asks for at once, so it can still rebuild a flow.
 
+use std::collections::BTreeMap;
+
 use webcraft_model::{
     BackendError, Field, FieldKind, Flow, Input, Node, NodeKind, Port, Response, Site, TRIGGER, Trigger, name_ok, trigger_fields, unsealing,
 };
@@ -82,7 +84,8 @@ pub(crate) fn seal_form_ok(site: &Site, id: &str, to: &str) -> Result<(), EditEr
 /// list `to`, and nothing in the flow is given those values unsealed any more. In one step, so one undo takes it all back:
 ///
 /// - a `Store` is given the sealed value instead, in its collection's field of the `Sealed` kind, which is added (`sealed`) when there is
-///   none; the fields it no longer fills stop being required, and stay, since a page may show them;
+///   none, and each sealed picture in one of the `SealedPicture` kind, added as `sealed_<name>`; the fields it no longer fills stop being
+///   required, and stay, since a page may show them;
 /// - a `Send` likewise, in the field of that kind of the flow that takes the message, added when there is none;
 /// - a `Notify` mails the sealed value;
 /// - a `Validate` and an `If` keep theirs, as sealing allows; every other node loses those wires, and the problems list says what it needs.
@@ -100,6 +103,9 @@ pub(crate) fn seal_form(site: &mut Site, id: &str, to: &str) -> Result<String, E
 
     let mut changed = flow.clone();
     // What each store and message is given, besides, is worked out first; the collections and the messages' flows change after.
+    let photos: Vec<&str> = values.iter().filter(|f| matches!(f.kind, FieldKind::Picture { .. })).map(|f| f.name.as_str()).collect();
+    // The pictures each store is given, as the field it was kept in and the form's own.
+    let mut pictures: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
     let mut stores: Vec<(String, String, Vec<String>)> = Vec::new();
     let mut sends: Vec<(String, String, Vec<String>)> = Vec::new();
     for node in &mut changed.nodes {
@@ -114,9 +120,13 @@ pub(crate) fn seal_form(site: &mut Site, id: &str, to: &str) -> Result<String, E
         if dropped.is_empty() {
             continue;
         }
+        let sent = node.inputs.iter().filter_map(|(at, i)| Some((at.clone(), form_value(&flow, i)?)));
+        pictures.insert(node.id.clone(), sent.filter(|(_, sent)| photos.contains(&sent.as_str())).collect());
         node.inputs.retain(|_, i| !plain(i));
         match &node.kind {
-            NodeKind::Store { collection } | NodeKind::Update { collection } => stores.push((node.id.clone(), collection.clone(), dropped)),
+            NodeKind::Store { collection } | NodeKind::Update { collection } => {
+                stores.push((node.id.clone(), collection.clone(), dropped));
+            }
             NodeKind::Send { message } => sends.push((node.id.clone(), message.clone(), dropped)),
             NodeKind::Notify { .. } => {
                 node.inputs.insert("message".to_owned(), sealed_wire.clone());
@@ -156,9 +166,26 @@ pub(crate) fn seal_form(site: &mut Site, id: &str, to: &str) -> Result<String, E
             .iter_mut()
             .find(|c| c.name == collection)
             .ok_or_else(|| refused(place(), format!("there is no collection {collection:?}")))?;
-        let field = take_sealed(&mut c.fields, &dropped);
+        let mut wires = Vec::new();
+        let pictures = pictures.remove(&node).unwrap_or_default();
+        for (at, sent) in &pictures {
+            let mut name = format!("sealed_{at}");
+            // Another store of the flow into this collection made it already.
+            if c.field(&name).is_none_or(|f| f.kind != FieldKind::SealedPicture) {
+                name = fresh(&name, |n| c.fields.iter().any(|f| f.name == n));
+                // As required as it was: a form that must have a picture still does.
+                let required = c.field(at).is_some_and(|f| f.required);
+                c.fields.push(Field { required, ..Field::new(&name, FieldKind::SealedPicture) });
+            }
+            wires.push((name, Input::wire(&seal, sent)));
+        }
+        // Where only pictures were kept, the words aren't.
+        if pictures.len() < dropped.len() {
+            wires.push((take_sealed(&mut c.fields, &dropped), sealed_wire.clone()));
+        }
+        c.fields.iter_mut().filter(|f| dropped.contains(&f.name)).for_each(|f| f.required = false);
         if let Some(n) = changed.nodes.iter_mut().find(|n| n.id == node) {
-            n.inputs.insert(field, sealed_wire.clone());
+            n.inputs.extend(wires);
         }
     }
     for (node, message, dropped) in sends {
